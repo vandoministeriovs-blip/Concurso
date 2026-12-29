@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,21 +6,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estudos</title>
 <style>
-body{font-family:sans-serif;margin:0;padding:10px;background:#f4f4f8}
+body{font-family:sans-serif;margin:0;padding:6px;background:#f4f4f8}
 h2{text-align:center;margin:8px}
 .nav{display:flex;justify-content:space-between;align-items:center}
 .nav button{font-size:22px;padding:6px 14px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .dow{text-align:center;font-size:12px;color:#666}
-.day{background:#fff;min-height:64px;border-radius:6px;padding:2px;font-size:11px;overflow:hidden}
-.day b{font-size:13px}
+.day{background:#fff;min-height:84px;border-radius:5px;padding:2px;font-size:10px;overflow:hidden}
+.day b{font-size:12px;display:block}
 .has{background:#dff3e3}
-.mat{display:block;color:#0a5;font-weight:bold;word-break:break-word}
-#modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5)}
-#box{background:#fff;margin:40px 12px;padding:14px;border-radius:10px}
-input,textarea{width:100%;box-sizing:border-box;font-size:16px;margin:6px 0;padding:8px}
-textarea{height:140px}
+.mat{display:block;color:#064;font-weight:bold;font-size:11px;line-height:1.15;word-break:break-word}
+#modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);overflow:auto}
+#box{background:#fff;margin:20px 10px;padding:14px;border-radius:10px}
+input,textarea{width:100%;box-sizing:border-box;font-size:16px;margin:4px 0;padding:8px}
+textarea{height:110px}
 button{font-size:16px;padding:8px 12px;margin:3px}
+.row{display:flex;gap:4px;align-items:center}
+.row input{flex:1}
+label{font-weight:bold;font-size:14px}
 </style>
 </head>
 <body>
@@ -27,9 +31,16 @@ button{font-size:16px;padding:8px 12px;margin:3px}
 <div class="grid" id="g"></div>
 <div id="modal"><div id="box">
 <h3 id="mt"></h3>
-<input id="mat" placeholder="Matéria">
+<label>Matéria</label>
+<div class="row"><input id="mat" placeholder="Matéria"><button onclick="mic('mat')">🎤</button></div>
+<label>O que estudei</label>
 <textarea id="txt" placeholder="O que estudei"></textarea>
-<button onclick="mic()">🎤 Falar</button>
+<button onclick="mic('txt')">🎤 Falar</button>
+<br>
+<label>Observações</label>
+<textarea id="obs" placeholder="Observações"></textarea>
+<button onclick="mic('obs')">🎤 Falar</button>
+<hr>
 <button onclick="save()">Salvar</button>
 <button onclick="del()">Apagar</button>
 <button onclick="closeM()">Fechar</button>
@@ -40,6 +51,7 @@ var data=JSON.parse(localStorage.getItem("estudos")||"{}");
 var meses=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 function mv(n){m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}draw()}
 function key(k){return y+"-"+(m+1)+"-"+k}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function draw(){
 document.getElementById("t").textContent=meses[m]+" "+y;
 var g=document.getElementById("g");g.innerHTML="";
@@ -48,28 +60,29 @@ var first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
 for(var i=0;i<first;i++)g.innerHTML+="<div></div>";
 for(var k=1;k<=n;k++){
 var e=data[key(k)];
-g.innerHTML+='<div class="day '+(e?'has':'')+'" onclick="openM('+k+')"><b>'+k+'</b><span class="mat">'+(e?e.mat:"")+'</span></div>';
+g.innerHTML+='<div class="day '+(e?'has':'')+'" onclick="openM('+k+')"><b>'+k+'</b><span class="mat">'+(e?esc(e.mat):"")+'</span></div>';
 }}
-function openM(k){sel=key(k);var e=data[sel]||{mat:"",txt:""};
+function openM(k){sel=key(k);var e=data[sel]||{mat:"",txt:"",obs:""};
 document.getElementById("mt").textContent=k+" de "+meses[m];
-document.getElementById("mat").value=e.mat;
-document.getElementById("txt").value=e.txt;
+document.getElementById("mat").value=e.mat||"";
+document.getElementById("txt").value=e.txt||"";
+document.getElementById("obs").value=e.obs||"";
 document.getElementById("modal").style.display="block"}
 function closeM(){document.getElementById("modal").style.display="none"}
 function store(){localStorage.setItem("estudos",JSON.stringify(data))}
 function save(){
-var a=document.getElementById("mat").value,b=document.getElementById("txt").value;
-if(a||b){data[sel]={mat:a,txt:b}}else{delete data[sel]}
+var a=document.getElementById("mat").value,b=document.getElementById("txt").value,c=document.getElementById("obs").value;
+if(a||b||c){data[sel]={mat:a,txt:b,obs:c}}else{delete data[sel]}
 store();closeM();draw()}
 function del(){delete data[sel];store();closeM();draw()}
-function mic(){
+function mic(id){
 var R=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!R){alert("Seu navegador não suporta voz. Use o Chrome.");return}
 var r=new R();
 r.lang="pt-BR";
 r.onresult=function(ev){
 var t=ev.results[0][0].transcript;
-var x=document.getElementById("txt");
+var x=document.getElementById(id);
 x.value=x.value+(x.value?" ":"")+t;
 };
 r.start();
